@@ -7,7 +7,7 @@ import { Human, WEAPONS, WLIST, ray, sees, tracer, panic, Ped } from './people.j
 const base = (x, z, h) => ({ x, z, h, y: 0, vy: 0, v: 0, hp: 100, armor: 0, car: null, weapon: 'punho', down: 0, st: 100 });
 export const CH = {
   M: { id: 'M', n: 'Marcos', bio: 'Mototaxista. Ninguém segura um grau como ele.', skill: 'Equilíbrio nas motos', look: { skin: 3, shirt: '#f4efe4', jacket: '#d99a1e', pants: '#2b3a46', hair: '#15100d', style: 'fade', beard: 1, shoes: '#e9e6df', chain: 1, size: 1 }, ...base(places.oficina.p[0] + 5, places.oficina.p[1] - 6, 0) },
-  G: { id: 'G', n: 'Geraldo', bio: 'Mecânico e ex-caminhoneiro. Mira firme e mão boa no volante.', skill: 'Direção e pontaria', look: { skin: 1, shirt: '#2f6f6a', pants: '#4a4438', hair: '#a9a49b', brow: '#8b867d', style: 'short', beard: 1, hat: '#8c3a28', wide: 1.17, shoes: '#3a2a20', long: 1, size: 1.03 }, ...base(places.oficina.p[0] + 5, places.oficina.p[1] + 8, PI) },
+  G: { id: 'G', n: 'Geralda', bio: 'Mecânica e ex-caminhoneira. Mira firme e mão boa no volante.', skill: 'Direção e pontaria', look: { skin: 4, shirt: '#f2ead8', jacket: null, pants: '#1f7f82', hem: 1.08, hair: '#7a3416', brow: '#2a130a', style: 'curly', female: 1, shoes: '#d9582f', chain: 1, wide: 1.02, size: .97 }, ...base(places.oficina.p[0] + 5, places.oficina.p[1] + 8, PI) },
 };
 export let P = CH.M;
 export const ammo = {}, mag = {}, owned = new Set(['punho']);
