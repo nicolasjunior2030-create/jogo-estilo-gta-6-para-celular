@@ -131,7 +131,7 @@ export const mats = {}, lights = [];
 const L = {};
 const paint = ['#f2e3c9', '#e0946d', '#93c9c1', '#efc671', '#fbf7ee', '#d4775a', '#cbdcd2', '#efcfae', '#c9b79a', '#a9c3cf'].map(col), glassC = ['#a6d2d6', '#c8dcd6', '#8ab4c2', '#b9c9d6'].map(col), villaC = ['#e8804f', '#f0c04a', '#58b0a8', '#c65b4a', '#b4764f', '#b4764f', '#e8dcc4', '#6d9ac4', '#d98fa0'].map(col);
 const W = col('#fff'), grey = col('#b5b0a6'), dark = col('#4d5557'), wood = col('#8b6a48'), blue = col('#2f6fb0'), steel = col('#7f8b8e');
-export const lampPos = [], palmPos = [], treePos = [], shells = [], PARKS = new Set(['4,4', '1,6', '6,1', '7,7', '3,8']);
+export const lampPos = [], palmPos = [], treePos = [], shells = [], PARKS = new Set(['4,4', '6,1', '7,7', '3,8']);
 const villa = (i, j) => (i == 0 && j >= 4) || (i == 1 && (j == 4 || j == 5)), port = (i, j) => j == 8 && i >= 0 && i <= 2 || j == 7 && i == 0;
 
 function tower(x, z, w, d, fl, k, o) {
@@ -213,7 +213,6 @@ const atan = (sx, sz) => Math.atan2(sx, sz);
 
 function flatMesh(w, d, x, z, y, m, rep) { const g = new T.PlaneGeometry(w, d), u = g.attributes.uv; if (rep) for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * w / rep, u.getY(i) * d / rep); const o = new T.Mesh(g, m); o.rotation.x = -PI / 2; o.position.set(x, y, z); o.receiveShadow = true; G.scene.add(o); return o; }
 let sea, foam, wheel, shellMesh, lampGlow, rainMesh, moonLight;
-const FONT = { C: '01111000010000100001111', O: '', S: '', T: '', A: '', B: '', R: '' };
 const GL = { C: ['111', '100', '100', '100', '111'], O: ['111', '101', '101', '101', '111'], S: ['111', '100', '111', '001', '111'], T: ['111', '010', '010', '010', '010'], A: ['111', '101', '111', '101', '101'], B: ['110', '101', '110', '101', '110'], R: ['110', '101', '110', '101', '101'] };
 
 function buildLand() {
