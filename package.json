@@ -1,16 +1,9 @@
 {
   "name": "costa-brasa",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
-  "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
-  },
-  "keywords": [],
-  "author": "",
+  "description": "Costa Brasa: jogo 3D original de mundo aberto para celular e computador",
   "license": "ISC",
   "dependencies": {
-    "esbuild": "^0.28.2",
-    "three": "^0.188.0"
+    "three": "0.187.0"
   }
 }
