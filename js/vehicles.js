@@ -28,7 +28,7 @@ const flat = g => { const n = g.index ? g.toNonIndexed() : g; for (const k in n.
 const tint = (g, c) => { const n = g.attributes.position.count, a = new Float32Array(n * 3), o = col(c); for (let i = 0; i < n; i++) a.set([o.r, o.g, o.b], i * 3); g.setAttribute('color', new T.BufferAttribute(a, 3)); return g; };
 const box = (x, y, z, w, h, d, c, rx = 0) => { const g = new T.BoxGeometry(w, h, d); g.applyMatrix4(mat4(x, y, z, 0, 1, 1, 1, rx)); return tint(flat(g), c || '#fff'); };
 const part = (g, m, c) => { g = g.clone(); g.applyMatrix4(m); return tint(flat(g), c || '#fff'); };
-const extr = (pts, w, b = .05, holes = []) => { const s = pts.isShape ? pts : new T.Shape(pts.map(p => new T.Vector2(...p))); for (const h of holes) s.holes.push(new T.Path(h.map(p => new T.Vector2(...p)))); return flat(new T.ExtrudeGeometry(s, { depth: w - b * 2, bevelSize: b, bevelThickness: b, bevelSegments: 2, curveSegments: 9, steps: 1 }).translate(0, 0, -w / 2 + b).rotateY(-PI / 2)); };
+const extr = (pts, w, b = .05, holes = []) => { const s = pts instanceof T.Shape ? pts : new T.Shape(pts.map(p => new T.Vector2(...p))); for (const h of holes) s.holes.push(new T.Path(h.map(p => new T.Vector2(...p)))); return flat(new T.ExtrudeGeometry(s, { depth: w - b * 2, bevelSize: b, bevelThickness: b, bevelSegments: 2, curveSegments: 9, steps: 1 }).translate(0, 0, -w / 2 + b).rotateY(-PI / 2)); };
 
 const cache = {};
 function models(id) {

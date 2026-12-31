@@ -1,5 +1,5 @@
 // Costa Brasa: terrain, city, beach, sky, day/night, rain and collisions.
-import { T, G, N, C, H, EX, SH, PIER, nodeX, nx, nz, sin, cos, PI, abs, min, max, hypot, floor, round, clamp, lerp, smooth, rnd, pick, noise2, col, std, canvas, tex, grain, Buf, Layer, inst, mat4, V, touch } from './core.js';
+import { T, G, N, C, H, EX, SH, PIER, nodeX, nx, nz, sin, cos, PI, abs, min, max, hypot, floor, round, clamp, lerp, damp, smooth, rnd, pick, noise2, col, std, canvas, tex, grain, Buf, Layer, inst, mat4, V, touch } from './core.js';
 
 /* ---------- places used by the story, the map and the shops ---------- */
 const at = (i, j, s) => s == 'W' ? [nodeX(i) + 6.4, nodeX(j) + C / 2] : s == 'E' ? [nodeX(i + 1) - 6.4, nodeX(j) + C / 2] : s == 'N' ? [nodeX(i) + C / 2, nodeX(j) + 6.4] : [nodeX(i) + C / 2, nodeX(j + 1) - 6.4];
