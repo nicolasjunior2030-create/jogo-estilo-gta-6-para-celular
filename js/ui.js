@@ -19,7 +19,7 @@ G.cy = 0; G.cp = .2; G.lastDrag = -9;
 /* ---------- input ---------- */
 const playing = () => G.mode == 'play' && !G.paused;
 const LAY = { // [id, label, right, bottom, size]
-  foot: [['atk', 'Atacar', 16, 92, 78], ['jump', 'Pular', 16, 14, 68], ['run', 'Correr', 94, 14, 68], ['aim', 'Mirar', 104, 92, 62], ['crouch', 'Agachar', 170, 14, 56], ['wpn', 'Arma', 176, 82, 56], ['use', 'Entrar', 22, 184, 64]],
+  foot: [['atk', 'Atacar', 16, 92, 78], ['jump', 'Pular', 16, 14, 68], ['run', 'Correr', 94, 14, 68], ['aim', 'Mirar', 104, 92, 62], ['crouch', 'Agachar', 166, 14, 66], ['wpn', 'Arma', 176, 82, 56], ['use', 'Entrar', 22, 184, 64]],
   swim: [['run', 'Nadar', 16, 14, 78], ['use', 'Subir', 22, 184, 64]],
   car: [['gas', 'Acelerar', 16, 60, 88], ['brk', 'Freio e ré', 112, 14, 78], ['hb', 'Freio de mão', 122, 104, 62], ['horn', 'Buzina', 198, 14, 52], ['radio', 'Rádio', 198, 76, 52], ['use', 'Sair', 24, 166, 56], ['atk', 'Atirar', 90, 172, 56]],
   bike: [['gas', 'Acelerar', 16, 60, 88], ['brk', 'Freio e ré', 112, 14, 78], ['grau', 'Grau', 118, 102, 78], ['horn', 'Buzina', 204, 14, 52], ['radio', 'Rádio', 204, 76, 52], ['use', 'Sair', 24, 166, 56], ['atk', 'Atirar', 90, 188, 56]],

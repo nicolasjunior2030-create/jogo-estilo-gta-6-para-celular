@@ -31,4 +31,4 @@ Não há etapa de montagem. Sirva a pasta com qualquer servidor estático, por e
 
 ## Código
 
-`js/world.js` cidade e clima, `vehicles.js` veículos e física, `people.js` pessoas e armas, `player.js` protagonistas, `ai.js` trânsito e polícia, `story.js` campanha, `missions.js` missões e trabalhos, `ui.js` interface, `audio.js` som e rádio, `main.js` câmera e laço principal.
+`js/world.js` cidade e clima, `look.js` superfícies, vitrines e árvores, `vehicles.js` veículos e física, `carbody.js` carrocerias e motos, `people.js` pessoas e armas, `body.js` corpo, rosto e roupas, `player.js` protagonistas, `ai.js` trânsito e polícia, `story.js` campanha, `missions.js` missões e trabalhos, `ui.js` interface, `audio.js` som e rádio, `main.js` câmera e laço principal.
