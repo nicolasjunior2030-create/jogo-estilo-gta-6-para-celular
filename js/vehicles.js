@@ -1,6 +1,7 @@
 // Vehicle models (procedural), wheels, driving physics, wheelies, flight and effects.
 import { T, G, EX, SH, sin, cos, tan, PI, abs, min, max, hypot, floor, sign, atan2, clamp, lerp, smooth, damp, angd, random, any, col, std, canvas, tex, V, mat4 } from './core.js';
 import { mergeGeometries, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
+import { carBody, bikeBody } from './carbody.js';
 import { terrain, curb, surface, solve, bounds, knock, ramps } from './world.js';
 
 // L half length, w width, hood/belt/roof heights, ws/rw windshield and rear glass [base z, top z], wb half wheelbase, r wheel radius
@@ -32,8 +33,9 @@ const extr = (pts, w, b = .05, holes = []) => { const s = pts instanceof T.Shape
 
 const cache = {};
 function models(id) {
-  if (cache[id]) return cache[id]; const s = SPEC[id], P = [], GL = [], TR = [], HL = [], TL = [];
-  if (s.bike) {
+  if (cache[id]) return cache[id]; const s = SPEC[id], kit = { box, part, tint }, [P, GL, TR, HL, TL] = s.bike && !s.pedal ? bikeBody(s, kit) : !s.bike && !s.boat && !s.heli && !s.plane && !s.open ? carBody(s, kit) : [[], [], [], [], []], made = P.length;
+  if (made) { }
+  else if (s.bike) {
     const cyl = (a, b, r, c, l = TR) => { const d = V(...b).sub(V(...a)), g = new T.CylinderGeometry(r, r, d.length(), 8); g.applyQuaternion(new T.Quaternion().setFromUnitVectors(V(0, 1, 0), d.clone().normalize())); g.translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2); l.push(tint(flat(g), c)); }, w = s.wb, r = s.r, sy = s.seat[1];
     if (s.pedal) { for (const [a, b] of [[[0, r, -w], [0, .3, 0]], [[0, .3, 0], [0, .62, w - .22]], [[0, .62, -.12], [0, .62, w - .22]], [[0, .3, 0], [0, .7, -.15]], [[0, r, -w], [0, .62, -.13]]]) cyl(a, b, .022, '#fff', P); cyl([0, r, w], [0, .8, w - .24], .022, '#20272a'); cyl([-.28, .88, w - .26], [.28, .88, w - .26], .016, '#20272a'); TR.push(box(0, .72, -.15, .14, .05, .24, '#15191b')); cyl([-.05, .3, 0], [.05, .3, 0], .1, '#8a9294'); }
     else {
@@ -73,10 +75,10 @@ function models(id) {
   return cache[id] = out;
 }
 let mGlass, mTrim, mHead, mTail, mBrake, wheels, beams, skid, smoke; const paints = {}; const WMAX = 320;
-const paintMat = c => paints[c] ||= G.quality > 1 ? new T.MeshPhysicalMaterial({ color: c, roughness: .34, metalness: .35, clearcoat: 1, clearcoatRoughness: .06 }) : std(c, .28, .4);
+const paintMat = c => paints[c] ||= G.quality > 1 ? new T.MeshPhysicalMaterial({ color: c, roughness: .34, metalness: .35, clearcoat: 1, clearcoatRoughness: .06 }) : std(c, .24, .42, { envMapIntensity: 1.35 });
 export function initVehicles() {
-  mGlass = std('#10222a', .05, .6); mTrim = std('#fff', .55, .25, { vertexColors: true }); mHead = std('#eef2f2', .2, 0, { emissive: '#fff0cc', emissiveIntensity: 0 }); mTail = std('#8a1010', .35, 0, { emissive: '#ff2312', emissiveIntensity: .2 }); mBrake = std('#c01515', .35, 0, { emissive: '#ff2312', emissiveIntensity: 3 });
-  const a = [], tire = new T.LatheGeometry([[.62, -.28], [.9, -.3], [.98, -.24], [1, -.12], [1, .12], [.98, .24], [.9, .3], [.62, .28]].map(p => new T.Vector2(...p)), 24).rotateZ(PI / 2); a.push(tint(flat(tire), '#1b1d1e')); a.push(part(new T.CylinderGeometry(.63, .63, .34, 20, 1, true).rotateZ(PI / 2), mat4(0, 0, 0), '#5d6668')); a.push(part(new T.CylinderGeometry(.6, .6, .06, 20).rotateZ(PI / 2), mat4(0, 0, 0), '#23292b')); for (let i = 0; i < 5; i++) for (const x of [-.2, .2]) a.push(part(new T.BoxGeometry(.06, .6, .13), mat4(x, cos(i / 5 * PI * 2) * .32, sin(i / 5 * PI * 2) * .32, 0, 1, 1, 1, i / 5 * PI * 2), '#c9cfd0')); a.push(part(new T.CylinderGeometry(.14, .14, .5, 10).rotateZ(PI / 2), mat4(0, 0, 0), '#aab2b4'));
+  mGlass = std('#0c1519', .04, .1, { transparent: true, opacity: .8, envMapIntensity: 1.7, side: T.DoubleSide }); mTrim = std('#fff', .5, .3, { vertexColors: true, side: T.DoubleSide }); mHead = std('#eef2f2', .2, 0, { emissive: '#fff0cc', emissiveIntensity: 0 }); mTail = std('#8a1010', .35, 0, { emissive: '#ff2312', emissiveIntensity: .2 }); mBrake = std('#c01515', .35, 0, { emissive: '#ff2312', emissiveIntensity: 3 });
+  const a = [], tire = new T.LatheGeometry([[.62, -.28], [.9, -.3], [.98, -.24], [1, -.12], [1, .12], [.98, .24], [.9, .3], [.62, .28]].map(p => new T.Vector2(...p)), 24).rotateZ(PI / 2); a.push(tint(flat(tire), '#1b1d1e')); a.push(part(new T.CylinderGeometry(.63, .63, .34, 20, 1, true).rotateZ(PI / 2), mat4(0, 0, 0), '#5d6668')); a.push(part(new T.CylinderGeometry(.6, .6, .06, 20).rotateZ(PI / 2), mat4(0, 0, 0), '#23292b')); for (let i = 0; i < 5; i++) for (const x of [-.2, .2]) a.push(part(new T.BoxGeometry(.06, .6, .13), mat4(x, cos(i / 5 * PI * 2) * .32, sin(i / 5 * PI * 2) * .32, 0, 1, 1, 1, i / 5 * PI * 2), '#a4abad')); a.push(part(new T.CylinderGeometry(.14, .14, .5, 10).rotateZ(PI / 2), mat4(0, 0, 0), '#aab2b4'));
   wheels = new T.InstancedMesh(mergeGeometries(a), std('#fff', .55, .3, { vertexColors: true }), WMAX); wheels.castShadow = true; wheels.frustumCulled = false; G.scene.add(wheels);
   const bt = tex(canvas(64, 128, g => { const d = g.createImageData(64, 128); for (let y = 0; y < 128; y++) for (let x = 0; x < 64; x++) { const t = 1 - y / 128, w = .16 + t * .8, k = max(0, 1 - abs((x - 32) / 32) / w), v = 255 * k * smooth(0, .12, t) * (1 - t) ** 1.3 * 1.4, i = (y * 64 + x) * 4; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 255; } g.putImageData(d, 0, 0); })); beams = new T.InstancedMesh(new T.PlaneGeometry(9, 22).rotateX(-PI / 2).rotateY(PI).translate(0, 0, 11), new T.MeshBasicMaterial({ map: bt, color: '#ffedc4', blending: T.AdditiveBlending, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -12 }), 80); beams.frustumCulled = false; G.scene.add(beams);
   // Skid marks and particles
@@ -110,14 +112,15 @@ export class Vehicle {
   }
   hurt(n) { this.dmg = min(100, this.dmg + n); if (this.paint && n > 3) { this.b.rotation.y = (random() - .5) * .02; if (this.dmg > 60 && this.glass && !this.s.bike) this.glass.scale.y = .985; } }
 }
-const _m = new T.Matrix4;
+const _m = new T.Matrix4; let blob;
+const mkBlob = () => { const t = tex(canvas(64, 64, g => { const q = g.createRadialGradient(32, 32, 4, 32, 32, 32); q.addColorStop(0, '#fff'); q.addColorStop(.55, '#999'); q.addColorStop(1, '#000'); g.fillStyle = q; g.fillRect(0, 0, 64, 64); }), false); blob = new T.InstancedMesh(new T.PlaneGeometry(1, 1).rotateX(-PI / 2), new T.MeshBasicMaterial({ color: '#000', alphaMap: t, transparent: true, opacity: .72, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -9 }), 220); blob.frustumCulled = false; blob.renderOrder = 1; G.scene.add(blob); };
 export function drawWheels() {
-  let n = 0, b = 0; const c0 = G.cam.position; mHead.emissiveIntensity = .15 + G.night * 3.4; mTail.emissiveIntensity = .15 + G.night * 1.6; beams.material.opacity = 1; beams.material.color.set('#ffedc4').multiplyScalar(max(G.night, G.rain * .3) * .8);
+  let n = 0, b = 0, q = 0; const c0 = G.cam.position; if (!blob) mkBlob(); for (const p of [...G.peds, ...(G.leads || [])]) if (q < 120 && p.x < 9e4 && !p.car && hypot(p.x - c0.x, p.z - c0.z) < 70) blob.setMatrixAt(q++, mat4(p.x, max(0, p.y) + .035, p.z, 0, .85, 1, .85)); mHead.emissiveIntensity = .15 + G.night * 3.4; mTail.emissiveIntensity = .15 + G.night * 1.6; beams.material.opacity = 1; beams.material.color.set('#ffedc4').multiplyScalar(max(G.night, G.rain * .3) * .8);
   for (const c of G.cars) {
-    const s = c.s, d = hypot(c.x - c0.x, c.z - c0.z); c.g.visible = d < 420; if (d > 420) continue; for (const o of [c.trim, c.head, c.tail]) if (o) o.visible = d < 170; c.g.updateMatrixWorld();
+    const s = c.s, d = hypot(c.x - c0.x, c.z - c0.z); c.g.visible = d < 420; if (d > 420) continue; for (const o of [c.trim, c.head, c.tail]) if (o) o.visible = d < 170; c.g.updateMatrixWorld(); if (d < 110 && q < 215 && c.y < 30 && !s.boat && !s.heli && !(c.air && c.y > 1)) blob.setMatrixAt(q++, mat4(c.x, c.y + c.cy + .03, c.z, c.h, s.w * 1.25, 1, s.L * 2.16));
     if (s.r && d < 230 && n < WMAX - 4) { const w = s.bike ? (s.pedal ? .035 : .085) : .2 + s.r * .04, L = s.bike ? [[0, -s.wb], [0, s.wb]] : s.plane ? [[-.55, .3], [.55, .3], [0, 2.2]] : [[-1, s.wb], [1, s.wb], [-1, -s.wb], [1, -s.wb]].map(([x, z]) => [x * (s.w / 2 - .13), z]); for (const [x, z] of L) { _m.copy(c.b.matrixWorld).multiply(mat4(x, s.r, z + c.pv, z > .4 && !s.plane ? c.st : 0, w / .3, s.r, s.r, c.spin)); wheels.setMatrixAt(n++, _m); } }
     if ((c.driver || c.ai) && G.night > .05 && d < 160 && b < 80 && !s.heli && !s.plane && c.y < 1.5) beams.setMatrixAt(b++, mat4(c.x + sin(c.h) * s.L * .9, c.y + .24, c.z + cos(c.h) * s.L * .9, c.h, s.bike ? .55 : 1, 1, 1));
-  } wheels.count = n; wheels.instanceMatrix.needsUpdate = true; beams.count = b; beams.visible = b > 0; beams.instanceMatrix.needsUpdate = true;
+  } blob.count = q; blob.instanceMatrix.needsUpdate = true; wheels.count = n; wheels.instanceMatrix.needsUpdate = true; beams.count = b; beams.visible = b > 0; beams.instanceMatrix.needsUpdate = true;
 }
 export function stepFx(dt) {
   const g = smoke.m.geometry, P = g.attributes.position, Q = g.attributes.q, S = g.attributes.s; smoke.p.forEach((p, i) => { if (p.t <= 0) { S.array[i] = 0; return; } p.t -= dt; p.vy -= p.w * dt; p.x += p.vx * dt; p.y = max(.03, p.y + p.vy * dt); p.z += p.vz * dt; p.s += p.g * dt; P.setXYZ(i, p.x, p.y, p.z); Q.setXYZW(i, ...p.c, max(0, p.a * p.t / p.l)); S.array[i] = p.s; }); P.needsUpdate = Q.needsUpdate = S.needsUpdate = true;

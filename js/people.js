@@ -2,47 +2,15 @@
 import { T, G, N, C, H, EX, SH, nodeX, sin, cos, PI, abs, min, max, hypot, floor, round, atan2, clamp, lerp, smooth, damp, angd, random, any, col, std, V, mat4, touch } from './core.js';
 import { terrain, curb, solve, bounds, colsAt, addCol, inCity } from './world.js';
 import { spark, puff } from './vehicles.js';
+import { body, bodyMat } from './body.js';
 
 /* ---------- body ---------- */
 // Bones: 0 hips 1 spine 2 head 3 armL 4 foreL 5 armR 6 foreR 7 thighL 8 shinL 9 thighR 10 shinR
 const BONES = [[-1, 0, .95, 0], [0, 0, 1.1, 0], [1, 0, 1.52, 0], [1, .2, 1.42, 0], [3, .225, 1.15, 0], [1, -.2, 1.42, 0], [5, -.225, 1.15, 0], [0, .095, .92, 0], [7, .1, .5, 0], [0, -.095, .92, 0], [9, -.1, .5, 0]];
-const SKIN = ['#f0c8a4', '#d9a27a', '#b97e57', '#8f5b3c', '#5f3b28'];
-class Skin {
-  constructor() { this.p = []; this.c = []; this.j = []; this.w = []; this.i = []; }
-  tube(rings, seg, color, weight, cap = true) { // rings: [y, rx, rz, x, z]
-    const k = this.p.length / 3; for (const [y, rx, rz, x = 0, z = 0] of rings) for (let s = 0; s < seg; s++) { const a = s / seg * PI * 2, px = x + cos(a) * rx, pz = z + sin(a) * rz, o = col(color(y, a)); this.p.push(px, y, pz); this.c.push(o.r, o.g, o.b); const [b0, b1, t] = weight(y); this.j.push(b0, b1, 0, 0); this.w.push(t, 1 - t, 0, 0); }
-    for (let r = 0; r < rings.length - 1; r++) for (let s = 0; s < seg; s++) { const a = k + r * seg + s, b = k + r * seg + (s + 1) % seg, c = a + seg, d = b + seg; this.i.push(a, b, c, b, d, c); }
-  }
-  add(geo, m, color, bone) { const g = geo.clone().applyMatrix4(m), k = this.p.length / 3, P = g.attributes.position, o = col(color); for (let i = 0; i < P.count; i++) { this.p.push(P.getX(i), P.getY(i), P.getZ(i)); this.c.push(o.r, o.g, o.b); this.j.push(bone, 0, 0, 0); this.w.push(1, 0, 0, 0); } for (const i of g.index.array) this.i.push(k + i); }
-  geo() { const g = new T.BufferGeometry; g.setAttribute('position', new T.Float32BufferAttribute(this.p, 3)); g.setAttribute('color', new T.Float32BufferAttribute(this.c, 3)); g.setAttribute('skinIndex', new T.Uint16BufferAttribute(this.j, 4)); g.setAttribute('skinWeight', new T.Float32BufferAttribute(this.w, 4)); g.setIndex(this.i); g.computeVertexNormals(); return g; }
-}
-const SPH = new T.SphereGeometry(1, 14, 10), SPL = new T.SphereGeometry(1, 8, 6), BX = new T.BoxGeometry(1, 1, 1), DOME = new T.SphereGeometry(1, 14, 8, 0, PI * 2, 0, PI * .56);
-function body(o) {
-  const s = new Skin, sk = SKIN[o.skin], sh = o.shirt, pt = o.pants, w = o.wide || 1, br = o.female ? .93 : 1, dk = '#' + col(sk).multiplyScalar(.82).getHexString();
-  const collar = o.jacket || sh, hem = o.hem || .96;
-  s.tube([[.84, .1, .085], [.9, .158, .118], [.97, .165 * (o.female ? 1.05 : 1), .122], [1.05, .142 * w, .108 * w], [1.14, .145 * w, .11 * w], [1.24, .165 * w * br, .124 * w, 0, .004], [1.33, .184 * w * br, .126 * w, 0, .004], [1.41, .184 * w * br, .108, 0, 0], [1.455, .13, .088], [1.485, .066, .064, 0, .004], [1.53, .055, .058, 0, .008], [1.6, .054, .058, 0, .014]], 16, (y, a) => y < hem ? pt : y > 1.47 ? sk : o.jacket && !(sin(a) > .8 && y > .98) ? o.jacket : sh, y => y > 1.5 ? [2, 1, smooth(1.5, 1.56, y)] : [1, 0, smooth(1, 1.12, y)]);
-  for (const q of [1, -1]) {
-    const L = q > 0, x = .095 * q, A = .198 * q * w * (o.female ? .94 : 1);
-    s.tube([[.93, .085, .1, x], [.8, .092, .1, x], [.65, .078, .084, x], [.52, .063, .068, x * 1.03], [.48, .06, .066, x * 1.04, .004], [.36, .059, .067, x * 1.05, -.012], [.2, .044, .05, x * 1.06, -.008], [.1, .04, .046, x * 1.06]].reverse(), 10, y => y < (o.shorts ? .5 : .12) ? sk : pt, y => [L ? 7 : 9, L ? 8 : 10, smooth(.44, .56, y)]);
-    s.add(SPH, mat4(x * 1.08, .062, .045, 0, .053, .062, .135), o.shoes || '#ece9e2', L ? 8 : 10); s.add(BX, mat4(x * 1.08, .016, .045, 0, .1, .032, .25), '#22282a', L ? 8 : 10);
-    s.tube([[1.45, .035, .04, A * .93], [1.42, .062, .064, A], [1.34, .056, .06, A * 1.05], [1.22, .048, .05, A * 1.1], [1.15, .043, .045, A * 1.12], [1.06, .042, .044, A * 1.14, .004], [.95, .032, .034, A * 1.16, .008], [.9, .028, .03, A * 1.17, .01]].reverse(), 9, y => y < (o.jacket || o.long ? .93 : 1.24) ? sk : collar, y => y > 1.36 ? [L ? 3 : 5, 1, smooth(1.5, 1.4, y)] : [L ? 3 : 5, L ? 4 : 6, smooth(1.1, 1.2, y)]);
-    s.add(SPL, mat4(A * 1.17, .85, .014, 0, .026, .052, .04), sk, L ? 4 : 6); s.add(SPL, mat4(A * 1.1, .865, .042, 0, .012, .03, .014), sk, L ? 4 : 6);
-    s.add(SPL, mat4(.036 * q, 1.698, .098, 0, .017, .011, .012), '#f4f1ea', 2); s.add(SPL, mat4(.036 * q, 1.698, .108, 0, .008, .009, .005), o.eyes || '#2a1a10', 2); s.add(BX, mat4(.037 * q, 1.722, .103, 0, .036, .007, .014, 0, -.1 * q), o.brow || o.hair, 2); s.add(SPL, mat4(.099 * q, 1.685, .002, 0, .011, .026, .018), dk, 2);
-  }
-  const hd = SPH.clone(), hp = hd.attributes.position; for (let i = 0; i < hp.count; i++) { const y = hp.getY(i), z = hp.getZ(i), k = y < 0 ? 1 + y * .26 : 1; hp.setXYZ(i, hp.getX(i) * k, y, z * (y < 0 && z < 0 ? 1 + y * .4 : 1)); } s.add(hd, mat4(0, 1.69, .012, 0, .098, .128, .11), sk, 2);
-  s.add(SPL, mat4(0, 1.672, .12, 0, .014, .022, .018), sk, 2); s.add(SPL, mat4(0, 1.632, .108, 0, .025, .007, .008), o.female ? '#a8504a' : dk, 2);
-  const h = o.hair, S = o.style; if (o.beard) { s.add(SPH, mat4(0, 1.622, .052, 0, .076, .056, .064), h, 2); s.add(SPL, mat4(0, 1.632, .114, 0, .022, .005, .006), dk, 2); s.add(BX, mat4(0, 1.648, .114, 0, .044, .008, .01), h, 2); }
-  if (S != 'bald') s.add(DOME, mat4(0, 1.7, -.004, 0, .104, S == 'fade' ? .122 : .132, .114, -.2), h, 2);
-  if (S == 'curly') for (let i = 0; i < 22; i++) { const a = i * 2.4, y = 1 - i / 21 * 1.05, r = Math.sqrt(max(0, 1 - y * y)); if (sin(a) * r > .55 && y < .75) continue; s.add(SPL, mat4(cos(a) * r * .1, 1.71 + y * .12, sin(a) * r * .1 - .012, 0, .045), h, 2); }
-  if (S == 'long') { s.add(SPH, mat4(0, 1.6, -.062, 0, .1, .17, .055), h, 2); for (const q of [1, -1]) s.add(SPL, mat4(q * .088, 1.62, .005, 0, .024, .12, .06), h, 2); } if (S == 'bun') s.add(SPL, mat4(0, 1.81, -.07, 0, .052), h, 2); if (S == 'mohawk') s.add(BX, mat4(0, 1.82, -.01, 0, .03, .06, .17), h, 2);
-  if (o.hat) { s.add(DOME, mat4(0, 1.735, 0, 0, .112, .105, .122, -.05), o.hat, 2); s.add(SPL, mat4(0, 1.745, .125, 0, .085, .009, .075, .12), o.hat, 2); } if (o.helmet) { s.add(SPH, mat4(0, 1.71, .005, 0, .135, .155, .15), o.helmet, 2); s.add(SPL, mat4(0, 1.705, .055, 0, .113, .06, .108), '#141b1e', 2); }
-  if (o.vest) s.add(BX, mat4(0, 1.24, 0, 0, .35, .3, .27), o.vest, 1); if (o.bag) s.add(SPH, mat4(0, 1.24, -.16, 0, .14, .19, .085), o.bag, 1); if (o.shades) s.add(BX, mat4(0, 1.698, .108, 0, .13, .026, .026), '#0d1112', 2); if (o.chain) { s.add(new T.TorusGeometry(.075, .006, 5, 16), mat4(0, 1.43, .062, 0, 1, 1, 1, 1.05), '#e3b341', 1); }
-  return s.geo();
-}
-let mSkin; const lp = damp;
+const BX = new T.BoxGeometry(1, 1, 1); let mSkin; const lp = damp;
 export class Human {
   constructor(o) {
-    mSkin ||= std('#fff', .72, 0, { vertexColors: true }); this.o = o; this.b = BONES.map(() => new T.Bone); BONES.forEach(([p, x, y, z], i) => { const q = p < 0 ? [0, 0, 0] : BONES[p].slice(1); this.b[i].position.set(x - q[0], y - q[1], z - q[2]); if (p >= 0) this.b[p].add(this.b[i]); });
+    mSkin ||= bodyMat(G.quality > 0); this.o = o; this.b = BONES.map(() => new T.Bone); BONES.forEach(([p, x, y, z], i) => { const q = p < 0 ? [0, 0, 0] : BONES[p].slice(1); this.b[i].position.set(x - q[0], y - q[1], z - q[2]); if (p >= 0) this.b[p].add(this.b[i]); });
     this.g = new T.SkinnedMesh(body(o), mSkin); this.g.add(this.b[0]); this.g.bind(new T.Skeleton(this.b)); this.g.castShadow = true; this.g.frustumCulled = false; this.g.rotation.order = 'YXZ'; this.g.scale.setScalar(o.size || 1); G.scene.add(this.g); this.ph = random() * 6; this.act = 0; this.actT = 0;
   }
   dress(o) { Object.assign(this.o, o); this.g.geometry.dispose(); this.g.geometry = body(this.o); }

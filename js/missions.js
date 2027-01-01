@@ -19,7 +19,7 @@ function beam(i) { if (!beams[i]) { beamGeo ||= new T.CylinderGeometry(1, 1, 1, 
 export function drawBeams(list) { list.forEach((m, i) => { const b = beam(i), d = hypot(m.x - G.cam.position.x, m.z - G.cam.position.z); b.visible = d < 420; b.position.set(m.x, m.y ?? ground(m.x, m.z), m.z); const r = m.r || 1.6; b.scale.set(r, m.tall ? 26 : 2.2, r); b.material.color.set(m.c); b.material.opacity = m.tall ? .24 : .4; }); for (let i = list.length; i < beams.length; i++) beams[i].visible = false; }
 
 /* ---------- actors ---------- */
-export function actor(id, x, z, h) { const look = id == 'M' || id == 'G' ? CH[id].look : CAST[id][2] || randomLook(), p = new Ped('actor', { ...look }); Object.assign(p, { x, z, h, y: ground(x, z), friend: 1, fixed: 1, st: 'cast', ai: () => 0, fy: null }); return p; }
+export function actor(id, x, z, h) { const look = id == 'M' || id == 'G' ? CH[id].look : CAST[id][2] || randomLook(), p = new Ped('actor', { ...look, hi: 1 }); Object.assign(p, { x, z, h, y: ground(x, z), friend: 1, fixed: 1, st: 'cast', ai: () => 0, fy: null }); return p; }
 function say(lines, cb) {
   const who = [...new Set(lines.map(l => l[0]))].filter(w => w != P.id), list = lines.map(l => { const [w, ...r] = l.split('|'); return { w, n: CAST[w][0], c: CAST[w][1], t: r.join('|') }; }), cast = {}; cast[P.id] = P;
   if (!P.car && !P.swim) { who.forEach((w, i) => { const a = P.h + (i - (who.length - 1) / 2) * .75, q = { x: P.x + sin(a) * 1.75, z: P.z + cos(a) * 1.75 }; solve(q, .35, P.y + .3); const p = actor(w, q.x, q.z, atan2(P.x - q.x, P.z - q.z)); cast[w] = p; }); G.cine = { cast, w: list[0].w, k: 0 }; }

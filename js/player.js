@@ -6,13 +6,13 @@ import { Human, WEAPONS, WLIST, ray, sees, tracer, panic, Ped } from './people.j
 
 const base = (x, z, h) => ({ x, z, h, y: 0, vy: 0, v: 0, hp: 100, armor: 0, car: null, weapon: 'punho', down: 0, st: 100 });
 export const CH = {
-  M: { id: 'M', n: 'Marcos', bio: 'Mototaxista. Ninguém segura um grau como ele.', skill: 'Equilíbrio nas motos', look: { skin: 3, shirt: '#f4efe4', jacket: '#d99a1e', pants: '#2b3a46', hair: '#15100d', style: 'fade', beard: 1, shoes: '#e9e6df', chain: 1, size: 1 }, ...base(places.oficina.p[0] + 5, places.oficina.p[1] - 6, 0) },
-  G: { id: 'G', n: 'Geralda', bio: 'Mecânica e ex-caminhoneira. Mira firme e mão boa no volante.', skill: 'Direção e pontaria', look: { skin: 4, shirt: '#f2ead8', jacket: null, pants: '#1f7f82', hem: 1.08, hair: '#7a3416', brow: '#2a130a', style: 'curly', female: 1, shoes: '#d9582f', chain: 1, wide: 1.02, size: .97 }, ...base(places.oficina.p[0] + 5, places.oficina.p[1] + 8, PI) },
+  M: { id: 'M', n: 'Marcos', bio: 'Mototaxista. Ninguém segura um grau como ele.', skill: 'Equilíbrio nas motos', look: { hi: 1, skin: 3, shirt: '#f4efe4', jacket: '#d99a1e', pants: '#2b3a46', hair: '#15100d', style: 'fade', beard: 1, shoes: '#e9e6df', chain: 1, size: 1 }, ...base(places.oficina.p[0] + 5, places.oficina.p[1] - 6, 0) },
+  G: { id: 'G', n: 'Geralda', bio: 'Mecânica e ex-caminhoneira. Mira firme e mão boa no volante.', skill: 'Direção e pontaria', look: { hi: 1, skin: 4, shirt: '#f2ead8', jacket: null, pants: '#1f7f82', hem: 1.08, hair: '#7a3416', brow: '#2a130a', style: 'curly', female: 1, shoes: '#d9582f', chain: 1, wide: 1.02, size: .97 }, ...base(places.oficina.p[0] + 5, places.oficina.p[1] + 8, PI) },
 };
 export let P = CH.M;
 export const ammo = {}, mag = {}, owned = new Set(['punho']);
 export const stats = { km: 0, grau: 0, bestGrau: 0, jump: 0, crimes: 0, ko: 0, shots: 0, time: 0, mission: 0, jobs: 0, races: 0 };
-export function initPlayers() { for (const k in CH) { const c = CH[k]; c.m = new Human(c.look); c.y = terrain(c.x, c.z); } }
+export function initPlayers() { for (const k in CH) { const c = CH[k]; c.m = new Human(c.look); c.y = terrain(c.x, c.z); } G.leads = Object.values(CH); }
 export function control(id) { const old = P; old.v = 0; old.aim = false; if (old.car) { old.car.v = 0; old.car.driver = old; } P = CH[id]; G.who = id; P.hp = max(P.hp, 40); if (P.car?.gone) P.car = null; G.cy = P.car ? P.car.h : P.h; G.crouch = false; }
 export const pos = () => P.car || P;
 export const body = () => P.car ? { x: P.car.x, y: P.car.y + 1, z: P.car.z } : { x: P.x, y: P.y + 1.2, z: P.z };
