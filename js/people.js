@@ -1,5 +1,5 @@
 // Skinned humans, animation, weapons and pedestrians.
-import { T, G, N, C, H, EX, SH, nodeX, sin, cos, PI, abs, min, max, hypot, floor, round, atan2, clamp, lerp, smooth, damp, angd, random, any, col, std, V, mat4, touch } from './core.js';
+import { T, G, N, C, H, EX, SH, nodeX, sin, cos, PI, abs, min, max, hypot, floor, round, atan2, clamp, lerp, smooth, damp, angd, random, any, col, std, V, mat4, touch, coarse, behind } from './core.js';
 import { terrain, curb, solve, bounds, colsAt, addCol, inCity } from './world.js';
 import { spark, puff } from './vehicles.js';
 import { body, bodyMat } from './body.js';
@@ -11,10 +11,11 @@ const BX = new T.BoxGeometry(1, 1, 1); let mSkin; const lp = damp;
 export class Human {
   constructor(o) {
     mSkin ||= bodyMat(G.quality > 0); this.o = o; this.b = BONES.map(() => new T.Bone); BONES.forEach(([p, x, y, z], i) => { const q = p < 0 ? [0, 0, 0] : BONES[p].slice(1); this.b[i].position.set(x - q[0], y - q[1], z - q[2]); if (p >= 0) this.b[p].add(this.b[i]); });
-    this.g = new T.SkinnedMesh(body(o), mSkin); this.g.add(this.b[0]); this.g.bind(new T.Skeleton(this.b)); this.g.castShadow = true; this.g.frustumCulled = false; this.g.rotation.order = 'YXZ'; this.g.scale.setScalar(o.size || 1); G.scene.add(this.g); this.ph = random() * 6; this.act = 0; this.actT = 0;
+    this.near = body(o); this.far = coarse(this.near, .05); this.g = new T.SkinnedMesh(this.near, mSkin); this.g.add(this.b[0]); this.g.bind(new T.Skeleton(this.b)); this.g.castShadow = true; this.g.frustumCulled = false; this.g.rotation.order = 'YXZ'; this.g.scale.setScalar(o.size || 1); G.scene.add(this.g); this.ph = random() * 6; this.act = 0; this.actT = 0;
   }
-  dress(o) { Object.assign(this.o, o); this.g.geometry.dispose(); this.g.geometry = body(this.o); }
-  remove() { G.scene.remove(this.g); this.g.geometry.dispose(); }
+  dress(o) { Object.assign(this.o, o); this.near.dispose(); this.far.dispose(); this.near = body(this.o); this.far = coarse(this.near, .05); this.g.geometry = this.near; }
+  lod(d) { const q = d > (this.o.hi ? 30 : G.quality ? 20 : 13) ? this.far : this.near; if (this.g.geometry !== q) this.g.geometry = q; }
+  remove() { G.scene.remove(this.g); this.near.dispose(); this.far.dispose(); }
   to(k, a) { for (const i in a) { const r = this.b[i].rotation, v = a[i]; r.x = lerp(r.x, v[0], k); r.y = lerp(r.y, v[1] || 0, k); r.z = lerp(r.z, v[2] || 0, k); } }
   hip(y, k) { this.b[0].position.y = lerp(this.b[0].position.y, y, k); }
   hold(w) { if (this.w == w) return; this.w = w; if (this.gun) this.b[6].remove(this.gun); this.gun = null; if (w && w.model) { this.gun = gunMesh(w); this.b[6].add(this.gun); } }
@@ -76,7 +77,7 @@ export class Ped {
   scare(x, z, t = 8) { if (this.st == 'down' || this.fixed) return; this.st = 'flee'; this.fx = x; this.fz = z; this.ft = t + random() * 4; this.ex = {}; }
   hit(d, x, z, stun) { if (this.st == 'down') return; this.hp -= d; if (this.hp <= 0 || stun) { this.st = 'down'; this.dt = stun ? stun : 14; this.ko = !stun || !!this.foe; this.fall = 0; return true; } if (!this.foe && !this.cop) this.scare(x, z); }
   step(dt, P) {
-    const m = this.m, g = m.g; g.visible = hypot(this.x - G.cam.position.x, this.z - G.cam.position.z) < 150; let st = 'move', sp = 0;
+    const m = this.m, g = m.g, dc = hypot(this.x - G.cam.position.x, this.z - G.cam.position.z); g.visible = dc < 150 && !behind(this.x, this.z, dc); m.lod(dc); let st = 'move', sp = 0;
     if (this.st == 'down') { this.dt -= dt; this.fall = min(1, (this.fall || 0) + dt * 3.5); st = 'down'; if (this.dt <= 0 && !this.ko && this.cop) { this.st = 'cop'; this.hp = max(this.hp, 30); } else if (this.dt <= 0 && !this.ko) { this.st = 'flee'; this.fx = P.x; this.fz = P.z; this.ft = 6; this.hp = max(this.hp, 20); } }
     else { this.fall = max(0, (this.fall || 0) - dt * 2.5);
       if (this.st == 'flee') { this.ft -= dt; const a = atan2(this.x - this.fx, this.z - this.fz); this.h += angd(a - this.h) * damp(6, dt); sp = 5.4; this.x += sin(this.h) * sp * dt; this.z += cos(this.h) * sp * dt; if (solve(this, .3, .5)) this.fx += (random() - .5) * 20; if (this.ft <= 0) { const i = clamp(floor((this.x + H) / C), 0, N - 1), j = clamp(floor((this.z + H) / C), 0, N - 1), t = random(); let b = 9e9, bt = 0; for (let k = 0; k < 40; k++) { const [x, z] = ringPos(nodeX(i) + C / 2, nodeX(j) + C / 2, k / 40), d = hypot(x - this.x, z - this.z); if (d < b) { b = d; bt = k / 40; } } if (inCity(this.x, this.z)) { const x = this.x, z = this.z; this.block(i, j, bt); this.x = x; this.z = z; this.st = 'walk'; } else this.ft = 5; } }
